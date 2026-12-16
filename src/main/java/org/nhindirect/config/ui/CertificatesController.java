@@ -23,7 +23,6 @@ THE POSSIBILITY OF SUCH DAMAGE.
 import java.io.IOException;
 import java.security.AlgorithmParameters;
 import java.security.Key;
-import java.security.KeyFactory;
 import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
@@ -58,6 +57,7 @@ import org.nhindirect.config.ui.form.SearchDomainForm;
 import org.nhindirect.config.ui.form.SimpleForm;
 import org.nhindirect.config.ui.util.AjaxUtils;
 import org.nhindirect.config.ui.util.PrivateKeyType;
+import org.nhindirect.config.ui.util.PrivateKeyUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -195,8 +195,7 @@ public class CertificatesController {
 									final AlgorithmParameters algParams = encryptPKInfo.getAlgParameters();
 									cipher.init(Cipher.DECRYPT_MODE, pbeKey, algParams);
 									final KeySpec pkcs8KeySpec = encryptPKInfo.getKeySpec(cipher);
-									final KeyFactory kf = KeyFactory.getInstance("RSA");
-									privateKeyBytes = kf.generatePrivate(pkcs8KeySpec).getEncoded();
+									privateKeyBytes = PrivateKeyUtils.toPrivateKey(((PKCS8EncodedKeySpec)pkcs8KeySpec).getEncoded()).getEncoded();
 								}
 								catch (Exception e)
 								{
@@ -365,9 +364,7 @@ public class CertificatesController {
 				}
 				
 				// get a private key object, the private key is normalized at this point into an unencrypted format
-				final KeyFactory kf = KeyFactory.getInstance("RSA", CertUtils.getJCEProviderName());
-				final PKCS8EncodedKeySpec keysp = new PKCS8EncodedKeySpec (privateKeyBytes);
-				final Key privKey = kf.generatePrivate (keysp);
+				final Key privKey = PrivateKeyUtils.toPrivateKey(privateKeyBytes);
 				
 	
 				if (this.keyManager == null)
