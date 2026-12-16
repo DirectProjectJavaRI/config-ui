@@ -4,7 +4,7 @@
 	<groupId>org.nhind</groupId>
 	<artifactId>config-ui</artifactId>
 	<packaging>war</packaging>
-	<version>9.1.0-SNAPSHOT</version>
+	<version>9.0.2-SNAPSHOT</version>
 	<name>NHIN Direct Java Configuration UI</name>
 	<description>NHIN Direct Java Configuration UI</description>
 	<url>http://api.nhindirect.org/x/www/api.nhindirect.org/java/site/config/config-ui/${project.version}</url>
@@ -59,7 +59,15 @@
         <maven>3.5.0</maven>
     </prerequisites>  	
 	<dependencyManagement>
-		<dependencies>											
+		<dependencies>
+			<!-- Pin all BouncyCastle artifacts to 1.87.  Must stay first: it overrides the 1.85.x BOM imported by spring-cloud-commons-dependencies. -->
+			<dependency>
+				<groupId>org.bouncycastle</groupId>
+				<artifactId>bc-jdk18on-bom</artifactId>
+				<version>1.87</version>
+				<type>pom</type>
+				<scope>import</scope>
+			</dependency>											
 	        <dependency>
 	            <groupId>io.pivotal.spring.cloud</groupId>
 	            <artifactId>spring-cloud-services-dependencies</artifactId>
@@ -179,12 +187,12 @@
 	    <dependency>
 	       <groupId>${project.groupId}</groupId>
 	       <artifactId>config-service-client</artifactId>
-	       <version>9.1.0-SNAPSHOT</version>
+	       <version>9.0.2-SNAPSHOT</version>
 	    </dependency>
 	    <dependency>
 	       <groupId>${project.groupId}</groupId>
 	       <artifactId>config-store</artifactId>
-	       <version>9.1.0-SNAPSHOT</version>
+	       <version>9.0.2-SNAPSHOT</version>
            <exclusions>
              <exclusion>
                 <groupId>org.springframework.boot</groupId>
