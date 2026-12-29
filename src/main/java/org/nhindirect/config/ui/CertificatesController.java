@@ -21,22 +21,14 @@ STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
 THE POSSIBILITY OF SUCH DAMAGE.
 */
 import java.io.IOException;
-import java.security.AlgorithmParameters;
 import java.security.Key;
-import java.security.KeyFactory;
 import java.security.KeyStore;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
-import java.security.spec.KeySpec;
-import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Collection;
 
-import javax.crypto.Cipher;
-import javax.crypto.EncryptedPrivateKeyInfo;
 import javax.crypto.SecretKey;
-import javax.crypto.SecretKeyFactory;
-import javax.crypto.spec.PBEKeySpec;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpSession;
 
@@ -44,6 +36,9 @@ import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import org.nhind.config.rest.CertificateService;
+import org.bouncycastle.asn1.pkcs.PrivateKeyInfo;
+import org.bouncycastle.openssl.jcajce.JceOpenSSLPKCS8DecryptorProviderBuilder;
+import org.bouncycastle.pkcs.PKCS8EncryptedPrivateKeyInfo;
 import org.nhindirect.common.crypto.KeyStoreProtectionManager;
 import org.nhindirect.common.crypto.MutableKeyStoreProtectionManager;
 import org.nhindirect.common.crypto.WrappableKeyProtectionManager;
@@ -58,6 +53,7 @@ import org.nhindirect.config.ui.form.SearchDomainForm;
 import org.nhindirect.config.ui.form.SimpleForm;
 import org.nhindirect.config.ui.util.AjaxUtils;
 import org.nhindirect.config.ui.util.PrivateKeyType;
+import org.nhindirect.config.ui.util.PrivateKeyUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -187,16 +183,11 @@ public class CertificatesController {
 								// key
 								try
 								{
-									final EncryptedPrivateKeyInfo encryptPKInfo = new EncryptedPrivateKeyInfo(privateKeyBytes);
-									final Cipher cipher = Cipher.getInstance(encryptPKInfo.getAlgName());
-									final PBEKeySpec pbeKeySpec = new PBEKeySpec(passphrase.toCharArray());
-									final SecretKeyFactory secFac = SecretKeyFactory.getInstance(encryptPKInfo.getAlgName());
-									final Key pbeKey = secFac.generateSecret(pbeKeySpec);
-									final AlgorithmParameters algParams = encryptPKInfo.getAlgParameters();
-									cipher.init(Cipher.DECRYPT_MODE, pbeKey, algParams);
-									final KeySpec pkcs8KeySpec = encryptPKInfo.getKeySpec(cipher);
-									final KeyFactory kf = KeyFactory.getInstance("RSA");
-									privateKeyBytes = kf.generatePrivate(pkcs8KeySpec).getEncoded();
+									// BouncyCastle is used because Java 8 cannot read PBES2, which current tools write by default
+									final PKCS8EncryptedPrivateKeyInfo encryptPKInfo = new PKCS8EncryptedPrivateKeyInfo(privateKeyBytes);
+									final PrivateKeyInfo pkInfo = encryptPKInfo.decryptPrivateKeyInfo(new JceOpenSSLPKCS8DecryptorProviderBuilder()
+											.setProvider("BC").build(passphrase.toCharArray()));
+									privateKeyBytes = PrivateKeyUtils.toPrivateKey(pkInfo.getEncoded()).getEncoded();
 								}
 								catch (Exception e)
 								{
@@ -366,9 +357,7 @@ public class CertificatesController {
 				}
 				
 				// get a private key object, the private key is normalized at this point into an unencrypted format
-				final KeyFactory kf = KeyFactory.getInstance("RSA", CertUtils.getJCEProviderName());
-				final PKCS8EncodedKeySpec keysp = new PKCS8EncodedKeySpec (privateKeyBytes);
-				final Key privKey = kf.generatePrivate (keysp);
+				final Key privKey = PrivateKeyUtils.toPrivateKey(privateKeyBytes);
 				
 	
 				if (this.keyManager == null)
